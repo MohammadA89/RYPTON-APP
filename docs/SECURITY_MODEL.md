@@ -84,9 +84,10 @@ Operator RPC / admitted reputation sources
 
 **Auth-ready direction:**
 
-1. Abstract credentials behind a provider interface in the app
-2. Prefer server-held keys + short-lived session for production consumer deployments
-3. Keep engine auth fail-closed (`RYPTON_API_KEYS` required)
+1. Abstract credentials behind a provider interface in the app (`src/lib/engine/credentials.ts`)
+2. Prefer server-held keys + short-lived session (BFF) for production consumer deployments — do not move secrets server-side without HTTPS and an updated threat model
+3. Settings **Verify** must use draft form credentials, not only the last saved client
+4. Keep engine auth fail-closed (`RYPTON_API_KEYS` required)
 
 ## 6. Analysis integrity rules
 
@@ -99,14 +100,15 @@ Operator RPC / admitted reputation sources
 
 ## 7. Application security checklist
 
-- [ ] Do not embed or reimplement Core risk rules
-- [ ] Do not show mock findings in planned modules
-- [ ] Validate / humanize engine errors without leaking secrets
-- [ ] Treat API keys as secrets (warn on shared machines; plan BFF)
+- [x] Do not embed or reimplement Core risk rules
+- [x] Do not show mock findings in planned modules
+- [x] Validate / humanize engine errors without leaking secrets
+- [x] Treat API keys as secrets (warn on shared machines; plan BFF)
 - [ ] Keep CORS intentional when using direct engine URLs
 - [ ] Avoid shipping `.env` secrets; use `.env.example` only
-- [ ] Add automated tests for client error mapping and schema validation
+- [x] Add automated tests for client error mapping and schema validation
 - [ ] Review PDF/export paths so they do not claim unsupported guarantees
+- [x] Version and re-validate local scan history on load; warn on export
 
 ## 8. Incident & abuse notes
 

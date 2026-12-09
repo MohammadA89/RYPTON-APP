@@ -87,13 +87,12 @@ src/components/rypton/*  → presentation UI (verdict, findings, coverage)
 
 ### Authentication-ready
 
-**Today:** browser-held API key → `Authorization: Bearer`.
+**Today:** browser-held API key → `Authorization: Bearer`, accessed through `CredentialProvider` / `createDraftClient` in `src/lib/engine/credentials.ts` and the app store.
 
-**Target seams (do not implement until approved):**
+**Next seams:**
 
-1. Keep a `RyptonSession` / credential provider interface in front of the client.
-2. Optional Next.js Route Handler / BFF that holds server-side keys and issues short-lived session cookies.
-3. Leave room for future user accounts without rewriting scan pages.
+1. Optional Next.js Route Handler / BFF that holds server-side keys and issues short-lived session cookies (documented in `SECURITY_MODEL.md`).
+2. Leave room for future user accounts without rewriting scan pages.
 
 ### Error handling & loading
 
@@ -103,14 +102,11 @@ src/components/rypton/*  → presentation UI (verdict, findings, coverage)
 
 ### Scan history
 
-**Today:** up to 100 full envelopes in `localStorage`.
+**Today:** up to 100 full envelopes in `localStorage` with `schemaVersion: 1`, Zod re-validation on load, quarantine of corrupt records, and export/import from Settings.
 
-**Target:**
+**Still deferred:**
 
-- Versioned history record schema (`schemaVersion`, request digest, envelope, presentation, timestamps).
-- Re-validate on load; drop or quarantine corrupt entries.
-- Export / import; clear privacy path.
-- Server-side history only after explicit product decision (engine currently stores **no** scans).
+- Server-side history (engine currently stores **no** scans).
 
 ### Extensible security modules
 

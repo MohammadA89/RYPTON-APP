@@ -26,11 +26,15 @@ export default function SettingsPage() {
   const setSettings = useAppStore((s) => s.setSettings);
   const clearApiKey = useAppStore((s) => s.clearApiKey);
   const clearAllLocalData = useAppStore((s) => s.clearAllLocalData);
+  const createDraftClient = useAppStore((s) => s.createDraftClient);
+  const exportLocalHistory = useAppStore((s) => s.exportLocalHistory);
+  const importLocalHistory = useAppStore((s) => s.importLocalHistory);
   const client = useAppStore((s) => s.client);
 
   const [baseUrl, setBaseUrl] = useState(settings.apiBaseUrl);
   const [apiKey, setApiKey] = useState("");
   const [versions, setVersions] = useState<VersionsResponse | null>(null);
+  const [verifying, setVerifying] = useState(false);
   const [baseUrlTouched, setBaseUrlTouched] = useState(false);
   const displayedBaseUrl = baseUrlTouched ? baseUrl : settings.apiBaseUrl;
   const displayedVersions = client ? versions : null;
@@ -62,12 +66,46 @@ export default function SettingsPage() {
   }
 
   async function verify() {
+    setVerifying(true);
     try {
-      if (!client) throw new Error("missing");
-      await client.health();
+      const draftClient = createDraftClient({
+        apiBaseUrl: displayedBaseUrl,
+        apiKey: apiKey.trim() || settings.apiKey,
+      });
+      if (!draftClient) {
+        toast.error(t("analyze.needsKey"));
+        return;
+      }
+      await draftClient.health();
       toast.success(t("connect.connected"));
     } catch (error) {
       toast.error(humanizeApiError(error, language));
+    } finally {
+      setVerifying(false);
+    }
+  }
+
+  function downloadHistory() {
+    const blob = new Blob([exportLocalHistory()], {
+      type: "application/json;charset=utf-8",
+    });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `rypton-history-${new Date().toISOString().slice(0, 10)}.json`;
+    anchor.click();
+    URL.revokeObjectURL(url);
+    toast.success(t("settings.exportDone"));
+  }
+
+  async function onImportFile(file: File | null) {
+    if (!file) return;
+    try {
+      const text = await file.text();
+      importLocalHistory(text);
+      toast.success(t("settings.importDone"));
+    } catch {
+      toast.error(t("settings.importFailed"));
     }
   }
 
@@ -110,8 +148,8 @@ export default function SettingsPage() {
         </div>
         <div className="flex flex-wrap gap-2">
           <Button onClick={saveConnection}>{t("settings.save")}</Button>
-          <Button variant="secondary" onClick={verify}>
-            {t("connect.verify")}
+          <Button variant="secondary" disabled={verifying} onClick={verify}>
+            {verifying ? t("connect.verifying") : t("connect.verify")}
           </Button>
           <Button
             variant="outline"
@@ -123,6 +161,7 @@ export default function SettingsPage() {
             {t("settings.removeKey")}
           </Button>
         </div>
+        <p className="text-xs prose-muted">{t("settings.verifyDraftHint")}</p>
       </section>
 
       <section className="surface space-y-4 p-6">
@@ -198,17 +237,35 @@ export default function SettingsPage() {
       <section className="surface space-y-4 p-6">
         <h2 className="font-semibold">{t("settings.privacy")}</h2>
         <p className="text-sm prose-muted">{t("connect.privacyNote")}</p>
-        <Button
-          variant="outline"
-          onClick={() => {
-            if (window.confirm(t("settings.clearDataConfirm"))) {
-              clearAllLocalData();
-              toast.success(t("settings.clearData"));
-            }
-          }}
-        >
-          {t("settings.clearData")}
-        </Button>
+        <p className="text-xs prose-muted">{t("settings.exportWarning")}</p>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="secondary" onClick={downloadHistory}>
+            {t("settings.exportHistory")}
+          </Button>
+          <label className="inline-flex h-11 cursor-pointer items-center rounded-xl border border-border bg-card/60 px-4 text-sm transition hover:bg-muted">
+            {t("settings.importHistory")}
+            <input
+              type="file"
+              accept="application/json,.json"
+              className="hidden"
+              onChange={(event) => {
+                void onImportFile(event.target.files?.[0] ?? null);
+                event.currentTarget.value = "";
+              }}
+            />
+          </label>
+          <Button
+            variant="outline"
+            onClick={() => {
+              if (window.confirm(t("settings.clearDataConfirm"))) {
+                clearAllLocalData();
+                toast.success(t("settings.clearData"));
+              }
+            }}
+          >
+            {t("settings.clearData")}
+          </Button>
+        </div>
       </section>
     </div>
   );

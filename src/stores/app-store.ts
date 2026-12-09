@@ -1,12 +1,20 @@
 "use client";
 
 import { create } from "zustand";
-import { createRyptonClient, type RyptonClient } from "@/lib/engine/client";
+import type { RyptonClient } from "@/lib/engine/client";
+import {
+  browserSettingsCredentialProvider,
+  createClientFromCredentials,
+  type CredentialProvider,
+} from "@/lib/engine/credentials";
 import {
   addHistoryEntry,
   clearHistory,
   deleteHistoryEntry,
-  loadHistory,
+  exportHistory,
+  importHistory,
+  loadHistoryDetailed,
+  persistHistory,
   updateHistoryEntry,
 } from "@/lib/storage/history";
 import { loadSettings, saveSettings } from "@/lib/storage/settings";
@@ -32,9 +40,15 @@ interface AppState {
   history: HistoryEntry[];
   workspaces: Workspace[];
   client: RyptonClient | null;
+  credentials: CredentialProvider;
   hydrate: () => void;
   setSettings: (patch: Partial<AppSettings>) => void;
   clearApiKey: () => void;
+  getClient: () => RyptonClient | null;
+  createDraftClient: (draft: {
+    apiBaseUrl: string;
+    apiKey: string;
+  }) => RyptonClient | null;
   addScan: (
     kind: ScanKind,
     envelope: ScanEnvelope,
@@ -42,6 +56,8 @@ interface AppState {
   ) => HistoryEntry;
   removeScan: (id: string) => void;
   clearAllHistory: () => void;
+  exportLocalHistory: () => string;
+  importLocalHistory: (raw: string) => void;
   markFindingReviewed: (entryId: string, findingId: string, reviewed: boolean) => void;
   assignWorkspace: (entryId: string, workspaceId: string | null) => void;
   addWorkspace: (name: string, label?: string) => Workspace;
@@ -51,15 +67,10 @@ interface AppState {
 }
 
 function buildClient(settings: AppSettings): RyptonClient | null {
-  if (!settings.apiKey.trim()) return null;
-  try {
-    return createRyptonClient({
-      baseUrl: settings.apiBaseUrl.trim() || "",
-      apiKey: settings.apiKey.trim(),
-    });
-  } catch {
-    return null;
-  }
+  return createClientFromCredentials({
+    baseUrl: settings.apiBaseUrl,
+    apiKey: settings.apiKey,
+  });
 }
 
 export const useAppStore = create<AppState>((set, get) => ({
@@ -68,13 +79,15 @@ export const useAppStore = create<AppState>((set, get) => ({
   history: [],
   workspaces: [],
   client: null,
+  credentials: browserSettingsCredentialProvider(() => get().settings),
 
   hydrate: () => {
     const settings = loadSettings();
+    const { entries } = loadHistoryDetailed();
     set({
       hydrated: true,
       settings,
-      history: loadHistory(),
+      history: entries,
       workspaces: loadWorkspaces(),
       client: buildClient(settings),
     });
@@ -92,6 +105,19 @@ export const useAppStore = create<AppState>((set, get) => ({
     set({ settings, client: null });
   },
 
+  getClient: () => {
+    const fromProvider = createClientFromCredentials(
+      get().credentials.getCredentials(),
+    );
+    return fromProvider ?? get().client;
+  },
+
+  createDraftClient: (draft) =>
+    createClientFromCredentials({
+      baseUrl: draft.apiBaseUrl,
+      apiKey: draft.apiKey.trim() ? draft.apiKey : get().settings.apiKey,
+    }),
+
   addScan: (kind, envelope, workspaceId = null) => {
     const history = addHistoryEntry(kind, envelope, workspaceId, get().history);
     set({ history });
@@ -104,6 +130,13 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   clearAllHistory: () => {
     set({ history: clearHistory() });
+  },
+
+  exportLocalHistory: () => exportHistory(get().history),
+
+  importLocalHistory: (raw) => {
+    const history = importHistory(raw, get().history);
+    set({ history });
   },
 
   markFindingReviewed: (entryId, findingId, reviewed) => {
@@ -149,7 +182,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     const history = get().history.map((entry) =>
       entry.workspaceId === id ? { ...entry, workspaceId: null } : entry,
     );
-    localStorage.setItem("rypton.app.history", JSON.stringify(history));
+    persistHistory(history);
     set({
       workspaces: deleteWorkspace(id, get().workspaces),
       history,

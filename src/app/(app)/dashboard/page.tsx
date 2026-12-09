@@ -13,9 +13,11 @@ import {
   YAxis,
 } from "recharts";
 import { Button } from "@/components/ui/button";
+import { ApiErrorBlock } from "@/components/rypton/api-state";
 import { EmptyState } from "@/components/rypton/empty-state";
 import { PageHeader } from "@/components/rypton/page-header";
 import { PresentationBadge } from "@/components/rypton/presentation-badge";
+import { RyptonApiError } from "@/lib/engine/errors";
 import { useI18n } from "@/lib/i18n";
 import { formatNumber } from "@/lib/utils";
 import { useAppStore } from "@/stores/app-store";
@@ -23,9 +25,12 @@ import { useAppStore } from "@/stores/app-store";
 export default function DashboardPage() {
   const { t, language } = useI18n();
   const history = useAppStore((s) => s.history);
-  const client = useAppStore((s) => s.client);
+  const getClient = useAppStore((s) => s.getClient);
   const apiKey = useAppStore((s) => s.settings.apiKey);
   const [online, setOnline] = useState<boolean | null>(null);
+  const [healthError, setHealthError] = useState<unknown>(null);
+  const [healthTick, setHealthTick] = useState(0);
+  const client = getClient();
   const engineStatus = client ? online : null;
 
   useEffect(() => {
@@ -34,15 +39,27 @@ export default function DashboardPage() {
     void client
       .health()
       .then(() => {
-        if (!cancelled) setOnline(true);
+        if (cancelled) return;
+        setOnline(true);
+        setHealthError(null);
       })
-      .catch(() => {
-        if (!cancelled) setOnline(false);
+      .catch((error) => {
+        if (cancelled) return;
+        setOnline(false);
+        setHealthError(
+          error instanceof RyptonApiError
+            ? error
+            : new RyptonApiError("network request failed", {
+                status: null,
+                code: "NETWORK_ERROR",
+                requestId: null,
+              }),
+        );
       });
     return () => {
       cancelled = true;
     };
-  }, [client]);
+  }, [client, healthTick]);
 
   const counts = useMemo(() => {
     return {
@@ -110,6 +127,15 @@ export default function DashboardPage() {
         )}
         <span className="prose-muted">{t("dashboard.presignNote")}</span>
       </div>
+
+      {engineStatus === false && healthError ? (
+        <div className="mb-6">
+          <ApiErrorBlock
+            error={healthError}
+            onRetry={() => setHealthTick((value) => value + 1)}
+          />
+        </div>
+      ) : null}
 
       <div className="mb-8 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {[
