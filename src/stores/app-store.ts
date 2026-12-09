@@ -1,0 +1,164 @@
+"use client";
+
+import { create } from "zustand";
+import { createRyptonClient, type RyptonClient } from "@/lib/engine/client";
+import {
+  addHistoryEntry,
+  clearHistory,
+  deleteHistoryEntry,
+  loadHistory,
+  updateHistoryEntry,
+} from "@/lib/storage/history";
+import { loadSettings, saveSettings } from "@/lib/storage/settings";
+import {
+  clearWorkspaces,
+  createWorkspace,
+  deleteWorkspace,
+  loadWorkspaces,
+  updateWorkspace,
+} from "@/lib/storage/workspaces";
+import type {
+  AppSettings,
+  HistoryEntry,
+  ScanEnvelope,
+  ScanKind,
+  Workspace,
+} from "@/lib/types";
+import { DEFAULT_SETTINGS } from "@/lib/types";
+
+interface AppState {
+  hydrated: boolean;
+  settings: AppSettings;
+  history: HistoryEntry[];
+  workspaces: Workspace[];
+  client: RyptonClient | null;
+  hydrate: () => void;
+  setSettings: (patch: Partial<AppSettings>) => void;
+  clearApiKey: () => void;
+  addScan: (
+    kind: ScanKind,
+    envelope: ScanEnvelope,
+    workspaceId?: string | null,
+  ) => HistoryEntry;
+  removeScan: (id: string) => void;
+  clearAllHistory: () => void;
+  markFindingReviewed: (entryId: string, findingId: string, reviewed: boolean) => void;
+  assignWorkspace: (entryId: string, workspaceId: string | null) => void;
+  addWorkspace: (name: string, label?: string) => Workspace;
+  renameWorkspace: (id: string, name: string, label?: string) => void;
+  removeWorkspace: (id: string) => void;
+  clearAllLocalData: () => void;
+}
+
+function buildClient(settings: AppSettings): RyptonClient | null {
+  if (!settings.apiKey.trim()) return null;
+  try {
+    return createRyptonClient({
+      baseUrl: settings.apiBaseUrl.trim() || "",
+      apiKey: settings.apiKey.trim(),
+    });
+  } catch {
+    return null;
+  }
+}
+
+export const useAppStore = create<AppState>((set, get) => ({
+  hydrated: false,
+  settings: DEFAULT_SETTINGS,
+  history: [],
+  workspaces: [],
+  client: null,
+
+  hydrate: () => {
+    const settings = loadSettings();
+    set({
+      hydrated: true,
+      settings,
+      history: loadHistory(),
+      workspaces: loadWorkspaces(),
+      client: buildClient(settings),
+    });
+  },
+
+  setSettings: (patch) => {
+    const settings = { ...get().settings, ...patch };
+    saveSettings(settings);
+    set({ settings, client: buildClient(settings) });
+  },
+
+  clearApiKey: () => {
+    const settings = { ...get().settings, apiKey: "" };
+    saveSettings(settings);
+    set({ settings, client: null });
+  },
+
+  addScan: (kind, envelope, workspaceId = null) => {
+    const history = addHistoryEntry(kind, envelope, workspaceId, get().history);
+    set({ history });
+    return history[0];
+  },
+
+  removeScan: (id) => {
+    set({ history: deleteHistoryEntry(id, get().history) });
+  },
+
+  clearAllHistory: () => {
+    set({ history: clearHistory() });
+  },
+
+  markFindingReviewed: (entryId, findingId, reviewed) => {
+    const history = updateHistoryEntry(
+      entryId,
+      (entry) => {
+        const setIds = new Set(entry.reviewedFindingIds);
+        if (reviewed) setIds.add(findingId);
+        else setIds.delete(findingId);
+        return { ...entry, reviewedFindingIds: [...setIds] };
+      },
+      get().history,
+    );
+    set({ history });
+  },
+
+  assignWorkspace: (entryId, workspaceId) => {
+    const history = updateHistoryEntry(
+      entryId,
+      (entry) => ({ ...entry, workspaceId }),
+      get().history,
+    );
+    set({ history });
+  },
+
+  addWorkspace: (name, label = "") => {
+    const workspaces = createWorkspace(name, label, get().workspaces);
+    set({ workspaces });
+    return workspaces[0];
+  },
+
+  renameWorkspace: (id, name, label) => {
+    set({
+      workspaces: updateWorkspace(
+        id,
+        { name, ...(label !== undefined ? { label } : {}) },
+        get().workspaces,
+      ),
+    });
+  },
+
+  removeWorkspace: (id) => {
+    const history = get().history.map((entry) =>
+      entry.workspaceId === id ? { ...entry, workspaceId: null } : entry,
+    );
+    localStorage.setItem("rypton.app.history", JSON.stringify(history));
+    set({
+      workspaces: deleteWorkspace(id, get().workspaces),
+      history,
+    });
+  },
+
+  clearAllLocalData: () => {
+    clearHistory();
+    clearWorkspaces();
+    set({ history: [], workspaces: [] });
+  },
+}));

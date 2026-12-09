@@ -1,36 +1,97 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# RYPTON App
 
-## Getting Started
+Premium consumer-facing web application for **pre-signing** EVM transaction and wallet-signature security analysis.
 
-First, run the development server:
+This repository is independent from the RYPTON engine. It talks to the engine over its versioned HTTP API (`/v1`) and never embeds or reimplements the analysis core.
+
+## Product principles
+
+- Analyze **before signing** — RYPTON never executes transactions or signatures.
+- Preserve engine presentations exactly: `dangerous`, `review`, `no_known_risk_detected`, `unknown`.
+- Never invent security scores or absolute safety guarantees.
+- Never expose raw JSON / API payloads in the primary UI.
+- Keep scan history, workspaces, and reports **client-side** unless the user exports them.
+
+## Stack
+
+- Next.js (App Router) + TypeScript
+- Tailwind CSS
+- Motion
+- Zustand + Zod
+- Recharts + jsPDF
+
+## Setup
 
 ```bash
+npm install
+cp .env.example .env.local
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Connect a local engine
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+The app cannot analyze anything until the sibling engine API is running on port `8787`.
 
-## Learn More
+Terminal 1 — engine:
 
-To learn more about Next.js, take a look at the following resources:
+```powershell
+npm run engine:dev
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Or from `D:\Mohammad\vscode\project\RYPTON`:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```powershell
+$env:RYPTON_API_KEYS='[{"id":"dev","key":"dev-key-000000000000000000000000"}]'
+$env:PORT='8787'
+$env:RYPTON_ALLOWED_ORIGINS='http://localhost:3000,http://127.0.0.1:3000'
+npm run dev:api
+```
 
-## Deploy on Vercel
+Terminal 2 — app:
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```powershell
+npm run dev
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Then open **Connect**:
+
+1. Leave API base URL empty (uses the Next.js `/v1` proxy)
+2. Paste API key: `dev-key-000000000000000000000000`
+3. Or click **Use local engine defaults**
+4. Verify connection
+
+If verify fails with a network error, the engine is not running.
+
+## Scripts
+
+| Command | Purpose |
+|---|---|
+| `npm run dev` | Development server |
+| `npm run build` | Production build |
+| `npm run start` | Run production build |
+| `npm run lint` | ESLint |
+| `npm run typecheck` | TypeScript check |
+
+## Local data
+
+Stored only in the browser:
+
+- API key / settings
+- Scan history
+- Workspaces
+- Generated reports (from stored scans)
+
+Clear them anytime from **Settings → Privacy**.
+
+## Routes
+
+- `/connect` — API-key onboarding
+- `/dashboard` — recent local analyses
+- `/analyze` — transaction / signature workflows
+- `/results/[id]` — human-readable results
+- `/workspaces` — labeled local collections
+- `/history` — local scan history
+- `/reports` — printable / PDF reports
+- `/settings` — connection, theme, language, privacy
