@@ -12,5 +12,6 @@ $env:RYPTON_ALLOWED_ORIGINS = "http://localhost:3000,http://127.0.0.1:3000,http:
 
 Write-Host "Starting RYPTON API at http://127.0.0.1:8787"
 Write-Host "Dev API key: FAKESECRET_a1b2c3d4e5f6g7h8i9j0"
+Write-Host "Use the same key in Connect, or click Use local engine defaults."
 Set-Location $EngineRoot
 npm run dev:api

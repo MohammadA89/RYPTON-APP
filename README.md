@@ -73,6 +73,8 @@ If verify fails with a network error, the engine is not running.
 | `npm run start` | Run production build |
 | `npm run lint` | ESLint |
 | `npm run typecheck` | TypeScript check |
+| `npm test` | Unit tests (Vitest) |
+| `npm run engine:dev` | Start sibling engine on :8787 |
 
 ## Local data
 
@@ -95,3 +97,15 @@ Clear them anytime from **Settings → Privacy**.
 - `/history` — local scan history
 - `/reports` — printable / PDF reports
 - `/settings` — connection, theme, language, privacy
+
+## Product foundation
+
+Cross-repo planning docs for the consumer app (engine remains the analysis authority):
+
+- [Product vision](docs/PRODUCT_VISION.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [API contract](docs/API_CONTRACT.md)
+- [Roadmap](docs/ROADMAP.md)
+- [Security model](docs/SECURITY_MODEL.md)
+
+Engine design docs live in the sibling [RYPTON](https://github.com/MohammadA89/RYPTON) repository (`docs/01`–`15`).

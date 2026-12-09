@@ -1,17 +1,18 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
-import { Vazirmatn } from "next/font/google";
+import { IBM_Plex_Mono, Outfit, Vazirmatn } from "next/font/google";
 import { Providers } from "@/components/providers";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const outfit = Outfit({
+  variable: "--font-outfit",
   subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const ibmPlexMono = IBM_Plex_Mono({
+  variable: "--font-ibm-plex-mono",
   subsets: ["latin"],
+  weight: ["400", "500"],
 });
 
 const vazirmatn = Vazirmatn({
@@ -23,7 +24,7 @@ const vazirmatn = Vazirmatn({
 export const metadata: Metadata = {
   title: "RYPTON",
   description:
-    "Premium pre-signing security analysis for EVM transactions and wallet signatures.",
+    "Pre-signing security intelligence for EVM transactions and wallet signatures.",
 };
 
 export default function RootLayout({
@@ -34,7 +35,7 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body
-        className={`${geistSans.variable} ${geistMono.variable} ${vazirmatn.variable} antialiased`}
+        className={`${outfit.variable} ${ibmPlexMono.variable} ${vazirmatn.variable} antialiased`}
       >
         <Providers>{children}</Providers>
       </body>

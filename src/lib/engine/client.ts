@@ -8,6 +8,8 @@ import {
   apiErrorSchema,
   healthSchema,
   scanEnvelopeSchema,
+  signatureScanRequestSchema,
+  transactionScanRequestSchema,
   versionsSchema,
 } from "@/lib/engine/schemas";
 
@@ -125,12 +127,24 @@ export function createRyptonClient(options: RyptonClientOptions) {
       body: unknown,
       requestOptions?: RequestOptions,
     ): Promise<ScanEnvelope> {
+      const requestBody = transactionScanRequestSchema.safeParse(body);
+      if (!requestBody.success) {
+        throw new RyptonApiError("transaction request failed local validation", {
+          status: null,
+          code: "INVALID_REQUEST",
+          requestId: null,
+          details: requestBody.error.issues.slice(0, 8).map((issue) => ({
+            path: issue.path.join(".") || "$",
+            reason: issue.message,
+          })),
+        });
+      }
       const { payload, requestId } = await request(
         "/v1/scans/evm/transaction",
         {
           method: "POST",
           headers: { ...authHeaders, "content-type": "application/json" },
-          body: JSON.stringify(body),
+          body: JSON.stringify(requestBody.data),
         },
         requestOptions,
       );
@@ -149,12 +163,24 @@ export function createRyptonClient(options: RyptonClientOptions) {
       body: unknown,
       requestOptions?: RequestOptions,
     ): Promise<ScanEnvelope> {
+      const requestBody = signatureScanRequestSchema.safeParse(body);
+      if (!requestBody.success) {
+        throw new RyptonApiError("signature request failed local validation", {
+          status: null,
+          code: "INVALID_REQUEST",
+          requestId: null,
+          details: requestBody.error.issues.slice(0, 8).map((issue) => ({
+            path: issue.path.join(".") || "$",
+            reason: issue.message,
+          })),
+        });
+      }
       const { payload, requestId } = await request(
         "/v1/scans/evm/signature",
         {
           method: "POST",
           headers: { ...authHeaders, "content-type": "application/json" },
-          body: JSON.stringify(body),
+          body: JSON.stringify(requestBody.data),
         },
         requestOptions,
       );
