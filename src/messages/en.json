@@ -4,6 +4,11 @@
     "tagline": "Understand before you sign",
     "disclaimer": "RYPTON analyzes unsigned requests. It never executes transactions or signatures, and a clear result is not a safety guarantee."
   },
+  "shell": {
+    "engineLabel": "Security boundary",
+    "headerNote": "Pre-sign intelligence · evidence before verdict",
+    "connected": "Engine key ready"
+  },
   "nav": {
     "dashboard": "Dashboard",
     "analyze": "Analyze",
@@ -15,7 +20,11 @@
   },
   "connect": {
     "title": "Connect to RYPTON",
-    "subtitle": "Use your engine API key to analyze unsigned EVM transactions and wallet signatures before you sign.",
+    "eyebrow": "Web3 security intelligence",
+    "hero": "See what a request will do before anyone signs it.",
+    "subtitle": "Connect your RYPTON engine with an API key. Analyze unsigned EVM transactions and wallet signatures — never execute them.",
+    "pillNoncustodial": "Non-custodial",
+    "pillPresign": "Unsigned requests only",
     "step1Title": "What RYPTON does",
     "step1Body": "Paste an unsigned transaction or signature request. RYPTON explains the action, highlights risks, and shows what was or was not checked.",
     "step2Title": "Connect your engine",
@@ -108,9 +117,27 @@
     "useExample": "Use example address",
     "confirmBody": "RYPTON will build the unsigned call to this token and analyze it. Nothing is signed or sent."
   },
+  "modules": {
+    "liveSection": "Available now",
+    "liveHint": "Backed by live /v1 engine routes",
+    "plannedSection": "Coming later",
+    "plannedHint": "No findings until the engine ships these APIs",
+    "statusLive": "Live",
+    "statusPlanned": "Planned",
+    "statusExperimental": "Experimental",
+    "tokenNote": "Builds an approve/transfer call, then runs a transaction scan — not a full token audit.",
+    "plannedNote": "Engine endpoint not available yet. RYPTON will not invent results.",
+    "addressTitle": "Address intelligence",
+    "addressBody": "Subject risk and reputation with provenance when the engine exposes an address scan.",
+    "walletTitle": "Wallet security",
+    "walletBody": "Allowance and permission review workflows once wallet APIs exist."
+  },
   "progress": {
+    "kicker": "Engine request",
     "title": "Analyzing",
+    "failed": "Analysis failed",
     "subtitle": "Turning the request into a clear security explanation.",
+    "honestNote": "Stage labels are progress cues — the engine returns one complete result, not streamed analyzer steps.",
     "validate": "Validating request",
     "analyze": "Running analysis",
     "summarize": "Preparing explanation"

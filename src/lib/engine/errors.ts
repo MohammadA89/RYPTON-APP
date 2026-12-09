@@ -36,6 +36,10 @@ export function humanizeApiError(error: unknown, language: "en" | "fa" = "en"): 
   }
 
   switch (error.code) {
+    case "INVALID_REQUEST":
+      return isFa
+        ? "درخواست نامعتبر است. فیلدها را بررسی کنید."
+        : "The request is invalid. Check the fields and try again.";
     case "MISSING_API_KEY":
     case "INVALID_API_KEY":
       return isFa

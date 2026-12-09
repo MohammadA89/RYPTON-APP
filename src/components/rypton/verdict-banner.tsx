@@ -32,15 +32,24 @@ export function VerdictBanner({
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.28 }}
       className={cn(
-        "rounded-[var(--radius)] border p-6 shadow-[var(--shadow)]",
-        copy.tone === "danger" && "border-danger/30 bg-danger-soft",
-        copy.tone === "warning" && "border-warning/30 bg-warning-soft",
-        copy.tone === "clear" && "border-success/30 bg-success-soft",
+        "relative overflow-hidden rounded-[var(--radius)] border p-6 shadow-[var(--shadow)]",
+        copy.tone === "danger" && "border-danger/35 bg-danger-soft",
+        copy.tone === "warning" && "border-warning/35 bg-warning-soft",
+        copy.tone === "clear" && "border-success/35 bg-success-soft",
         copy.tone === "neutral" && "border-border bg-neutral-soft",
       )}
     >
-      <div className="flex flex-wrap items-start gap-4">
-        <div className="rounded-2xl bg-card/70 p-3">
+      <div
+        className={cn(
+          "pointer-events-none absolute -end-6 -top-10 h-36 w-36 rounded-full blur-3xl",
+          copy.tone === "danger" && "bg-danger/20",
+          copy.tone === "warning" && "bg-warning/20",
+          copy.tone === "clear" && "bg-success/20",
+          copy.tone === "neutral" && "bg-neutral/20",
+        )}
+      />
+      <div className="relative flex flex-wrap items-start gap-4">
+        <div className="rounded-2xl border border-border/50 bg-card/80 p-3">
           <Icon className="h-6 w-6" aria-hidden />
         </div>
         <div className="min-w-0 flex-1 space-y-2">
@@ -52,8 +61,10 @@ export function VerdictBanner({
               </Badge>
             ) : null}
           </div>
-          <h2 className="text-2xl font-semibold tracking-tight">{copy.headline}</h2>
-          <p className="max-w-2xl text-sm prose-muted">{copy.guidance}</p>
+          <h2 className="font-display text-2xl font-semibold tracking-tight sm:text-3xl">
+            {copy.headline}
+          </h2>
+          <p className="max-w-2xl text-sm leading-relaxed prose-muted">{copy.guidance}</p>
         </div>
       </div>
     </motion.section>

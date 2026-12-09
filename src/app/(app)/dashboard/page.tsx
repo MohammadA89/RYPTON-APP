@@ -91,15 +91,16 @@ export default function DashboardPage() {
 
       <div className="mb-6 flex flex-wrap items-center gap-3 text-sm">
         {!apiKey.trim() ? (
-          <span className="rounded-full bg-warning-soft px-3 py-1 text-warning">
+          <span className="inline-flex items-center gap-2 rounded-full border border-warning/30 bg-warning-soft px-3 py-1 text-warning">
             {t("dashboard.needsKey")}
           </span>
         ) : engineStatus === true ? (
-          <span className="rounded-full bg-success-soft px-3 py-1 text-success">
+          <span className="inline-flex items-center gap-2 rounded-full border border-success/30 bg-success-soft px-3 py-1 text-success">
+            <span className="signal-dot" />
             {t("dashboard.engineOnline")}
           </span>
         ) : engineStatus === false ? (
-          <span className="rounded-full bg-danger-soft px-3 py-1 text-danger">
+          <span className="inline-flex items-center gap-2 rounded-full border border-danger/30 bg-danger-soft px-3 py-1 text-danger">
             {t("dashboard.engineOffline")}
           </span>
         ) : (
@@ -110,19 +111,23 @@ export default function DashboardPage() {
         <span className="prose-muted">{t("dashboard.presignNote")}</span>
       </div>
 
-      <div className="mb-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mb-8 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {[
-          ["dangerous", counts.dangerous, t("dashboard.countDangerous")],
-          ["review", counts.review, t("dashboard.countReview")],
-          ["clear", counts.clear, t("dashboard.countClear")],
-          ["unknown", counts.unknown, t("dashboard.countUnknown")],
-        ].map(([key, value, label]) => (
-          <div key={String(key)} className="surface p-5">
-            <p className="text-sm prose-muted">{label}</p>
-            <p className="mt-2 text-3xl font-semibold tracking-tight">
+          ["dangerous", counts.dangerous, t("dashboard.countDangerous"), "var(--danger)"],
+          ["review", counts.review, t("dashboard.countReview"), "var(--warning)"],
+          ["clear", counts.clear, t("dashboard.countClear"), "var(--success)"],
+          ["unknown", counts.unknown, t("dashboard.countUnknown"), "var(--neutral)"],
+        ].map(([key, value, label, color]) => (
+          <div key={String(key)} className="surface-quiet relative overflow-hidden p-5">
+            <span
+              className="absolute inset-y-3 start-0 w-1 rounded-full"
+              style={{ background: String(color) }}
+            />
+            <p className="ps-3 text-sm prose-muted">{label}</p>
+            <p className="ps-3 mt-2 font-display text-3xl font-semibold tracking-tight">
               {formatNumber(Number(value), language)}
             </p>
-            <p className="mt-1 text-xs prose-muted">{t("dashboard.localOnly")}</p>
+            <p className="ps-3 mt-1 text-xs prose-muted">{t("dashboard.localOnly")}</p>
           </div>
         ))}
       </div>

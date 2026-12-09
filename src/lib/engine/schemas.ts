@@ -1,11 +1,69 @@
 import { z } from "zod";
 
+const addressSchema = z
+  .string()
+  .regex(/^0x[0-9a-fA-F]{40}$/, "expected a 20-byte 0x address");
+
+const uint256StringSchema = z
+  .string()
+  .regex(/^(?:0|[1-9][0-9]*)$/, "expected a decimal uint256 string")
+  .max(78);
+
+const hexDataSchema = z
+  .string()
+  .regex(/^0x(?:[0-9a-fA-F]{2})*$/, "expected even-length 0x hex");
+
 export const presentationSchema = z.enum([
   "dangerous",
   "review",
   "no_known_risk_detected",
   "unknown",
 ]);
+
+/** Mirrors engine `evm-scan-request.schema.json` (contract 1.0.0). */
+export const transactionScanRequestSchema = z
+  .object({
+    chainId: z.number().int().min(1),
+    transaction: z
+      .object({
+        from: addressSchema.optional(),
+        to: addressSchema.nullable(),
+        value: uint256StringSchema,
+        data: hexDataSchema,
+      })
+      .strict(),
+    context: z
+      .object({
+        origin: z.string().max(2048).optional(),
+      })
+      .strict()
+      .optional(),
+    options: z
+      .object({
+        simulate: z.boolean().optional(),
+      })
+      .strict()
+      .optional(),
+  })
+  .strict();
+
+/** Mirrors engine signature request shape used by the product API. */
+export const signatureScanRequestSchema = z
+  .object({
+    chainId: z.number().int().min(1),
+    signer: addressSchema.optional(),
+    payload: z.record(z.string(), z.unknown()),
+    context: z
+      .object({
+        origin: z.string().max(2048).optional(),
+      })
+      .strict()
+      .optional(),
+  })
+  .strict();
+
+export type TransactionScanRequest = z.infer<typeof transactionScanRequestSchema>;
+export type SignatureScanRequest = z.infer<typeof signatureScanRequestSchema>;
 
 const findingSchema = z
   .object({

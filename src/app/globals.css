@@ -1,41 +1,47 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f7f7f5;
-  --foreground: #1c1c1a;
-  --card: #ffffff;
-  --card-foreground: #1c1c1a;
-  --muted: #eef0ec;
-  --muted-foreground: #6b6f68;
-  --border: #e4e6e1;
-  --ring: #4f46e5;
-  --accent: #4f46e5;
-  --accent-foreground: #ffffff;
-  --accent-soft: #eef0ff;
-  --danger: #dc2626;
-  --danger-soft: #fef2f2;
-  --warning: #d97706;
-  --warning-soft: #fffbeb;
-  --success: #15803d;
-  --success-soft: #f0fdf4;
-  --neutral: #64748b;
-  --neutral-soft: #f1f5f9;
-  --shadow: 0 1px 2px rgba(28, 28, 26, 0.04), 0 8px 24px rgba(28, 28, 26, 0.04);
-  --radius: 12px;
+  /* Signal Ledger — forensic pre-sign intelligence */
+  --background: #eef2ef;
+  --foreground: #0b1520;
+  --card: #f7faf7;
+  --card-foreground: #0b1520;
+  --muted: #e2e8e3;
+  --muted-foreground: #5a6760;
+  --border: #cfd8d1;
+  --ring: #0f766e;
+  --accent: #0f766e;
+  --accent-foreground: #f4fffb;
+  --accent-soft: #d8efe9;
+  --ink: #0b1520;
+  --signal: #14b8a6;
+  --danger: #b42318;
+  --danger-soft: #fdeceb;
+  --warning: #b45309;
+  --warning-soft: #fff4e5;
+  --success: #17663a;
+  --success-soft: #e6f6ec;
+  --neutral: #5b6b75;
+  --neutral-soft: #e8eef2;
+  --shadow: 0 1px 0 rgba(11, 21, 32, 0.04), 0 18px 40px rgba(11, 21, 32, 0.06);
+  --radius: 14px;
+  --grid-line: rgba(11, 21, 32, 0.045);
 }
 
 .dark {
-  --background: #0f1110;
-  --foreground: #f3f4f1;
-  --card: #171a18;
-  --card-foreground: #f3f4f1;
-  --muted: #222622;
-  --muted-foreground: #a3a99d;
-  --border: #2a2f2b;
-  --ring: #818cf8;
-  --accent: #818cf8;
-  --accent-foreground: #0f1110;
-  --accent-soft: #1c2238;
+  --background: #081018;
+  --foreground: #e8f0ea;
+  --card: #0f1a24;
+  --card-foreground: #e8f0ea;
+  --muted: #152230;
+  --muted-foreground: #93a39a;
+  --border: #243443;
+  --ring: #2dd4bf;
+  --accent: #14b8a6;
+  --accent-foreground: #04201c;
+  --accent-soft: #11352f;
+  --ink: #e8f0ea;
+  --signal: #5eead4;
   --danger: #f87171;
   --danger-soft: #3a1d1d;
   --warning: #fbbf24;
@@ -44,7 +50,8 @@
   --success-soft: #163222;
   --neutral: #94a3b8;
   --neutral-soft: #1e2430;
-  --shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 12px 32px rgba(0, 0, 0, 0.28);
+  --shadow: 0 1px 0 rgba(0, 0, 0, 0.35), 0 20px 48px rgba(0, 0, 0, 0.45);
+  --grid-line: rgba(232, 240, 234, 0.04);
 }
 
 @theme inline {
@@ -59,6 +66,8 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent-soft: var(--accent-soft);
+  --color-ink: var(--ink);
+  --color-signal: var(--signal);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
   --color-warning: var(--warning);
@@ -67,8 +76,9 @@
   --color-success-soft: var(--success-soft);
   --color-neutral: var(--neutral);
   --color-neutral-soft: var(--neutral-soft);
-  --font-sans: var(--font-geist-sans), "Vazirmatn", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-sans: var(--font-outfit), "Vazirmatn", ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-outfit), "Vazirmatn", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-ibm-plex-mono), ui-monospace, monospace;
   --radius-lg: var(--radius);
 }
 
@@ -95,14 +105,37 @@ html {
 }
 
 body {
-  background:
-    radial-gradient(1200px 600px at 10% -10%, color-mix(in oklab, var(--accent) 12%, transparent), transparent 60%),
-    radial-gradient(900px 500px at 100% 0%, color-mix(in oklab, var(--muted-foreground) 8%, transparent), transparent 55%),
-    var(--background);
+  background-color: var(--background);
+  background-image:
+    radial-gradient(ellipse 900px 520px at 8% -8%, color-mix(in oklab, var(--accent) 16%, transparent), transparent 70%),
+    radial-gradient(ellipse 700px 480px at 100% 0%, color-mix(in oklab, var(--ink) 7%, transparent), transparent 65%),
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size:
+    auto,
+    auto,
+    48px 48px,
+    48px 48px;
   color: var(--foreground);
   font-family: var(--font-sans);
   min-height: 100vh;
   text-rendering: optimizeLegibility;
+}
+
+body::before {
+  content: "";
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  opacity: 0.035;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  mix-blend-mode: multiply;
+}
+
+.dark body::before {
+  opacity: 0.07;
+  mix-blend-mode: soft-light;
 }
 
 html[lang="fa"] body {
@@ -110,7 +143,7 @@ html[lang="fa"] body {
 }
 
 ::selection {
-  background: color-mix(in oklab, var(--accent) 28%, transparent);
+  background: color-mix(in oklab, var(--accent) 32%, transparent);
 }
 
 :focus-visible {
@@ -118,16 +151,47 @@ html[lang="fa"] body {
   outline-offset: 2px;
 }
 
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.03em;
+}
+
+.font-mono {
+  font-family: var(--font-mono);
+}
+
 .surface {
-  background: color-mix(in oklab, var(--card) 92%, transparent);
-  border: 1px solid var(--border);
+  background: color-mix(in oklab, var(--card) 88%, transparent);
+  border: 1px solid color-mix(in oklab, var(--border) 85%, transparent);
   border-radius: var(--radius);
   box-shadow: var(--shadow);
-  backdrop-filter: blur(10px);
+  backdrop-filter: blur(12px);
+}
+
+.surface-quiet {
+  background: color-mix(in oklab, var(--card) 70%, transparent);
+  border: 1px solid color-mix(in oklab, var(--border) 70%, transparent);
+  border-radius: var(--radius);
+}
+
+.brand-mark {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 0.92;
 }
 
 .prose-muted {
   color: var(--muted-foreground);
+}
+
+.signal-dot {
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 999px;
+  background: var(--signal);
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--signal) 22%, transparent);
 }
 
 @keyframes pulse-soft {
@@ -137,6 +201,23 @@ html[lang="fa"] body {
   }
   50% {
     opacity: 1;
+  }
+}
+
+@keyframes scan-line {
+  0% {
+    transform: translateY(-120%);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.7;
+  }
+  80% {
+    opacity: 0.7;
+  }
+  100% {
+    transform: translateY(220%);
+    opacity: 0;
   }
 }
 
@@ -152,10 +233,33 @@ html[lang="fa"] body {
   border-radius: 8px;
 }
 
+.scan-stage {
+  position: relative;
+  overflow: hidden;
+}
+
+.scan-stage::after {
+  content: "";
+  position: absolute;
+  inset-inline: 12%;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in oklab, var(--signal) 80%, white),
+    transparent
+  );
+  animation: scan-line 2.4s ease-in-out infinite;
+}
+
 @media print {
   body {
     background: white;
     color: black;
+  }
+
+  body::before {
+    display: none;
   }
 
   .no-print {
