@@ -1,46 +1,107 @@
+import { scanEnvelopeSchema } from "@/lib/engine/schemas";
 import type { HistoryEntry, Presentation, ScanEnvelope, ScanKind } from "@/lib/types";
 import { PRESENTATIONS } from "@/lib/types";
 import { summarizeScan } from "@/lib/presenter/summary";
 
-const STORAGE_KEY = "rypton.app.history";
+export const HISTORY_STORAGE_KEY = "rypton.app.history";
+export const HISTORY_SCHEMA_VERSION = 1 as const;
 const MAX_ENTRIES = 100;
+
+export interface VersionedHistoryRecord extends HistoryEntry {
+  readonly schemaVersion: typeof HISTORY_SCHEMA_VERSION;
+}
+
+export interface HistoryLoadResult {
+  readonly entries: HistoryEntry[];
+  readonly quarantined: number;
+}
 
 function isPresentation(value: unknown): value is Presentation {
   return typeof value === "string" && (PRESENTATIONS as readonly string[]).includes(value);
 }
 
-function isHistoryEntry(value: unknown): value is HistoryEntry {
-  if (typeof value !== "object" || value === null) return false;
+function coerceEntry(value: unknown): HistoryEntry | null {
+  if (typeof value !== "object" || value === null) return null;
   const entry = value as Record<string, unknown>;
-  return (
-    typeof entry.id === "string" &&
-    (entry.kind === "transaction" || entry.kind === "signature") &&
-    typeof entry.savedAt === "string" &&
-    isPresentation(entry.presentation) &&
-    typeof entry.requestId === "string" &&
-    typeof entry.summary === "string" &&
-    typeof entry.envelope === "object" &&
-    entry.envelope !== null &&
-    (entry.workspaceId === null || typeof entry.workspaceId === "string") &&
-    Array.isArray(entry.reviewedFindingIds)
-  );
+  if (
+    typeof entry.id !== "string" ||
+    (entry.kind !== "transaction" && entry.kind !== "signature") ||
+    typeof entry.savedAt !== "string" ||
+    !isPresentation(entry.presentation) ||
+    typeof entry.requestId !== "string" ||
+    typeof entry.summary !== "string" ||
+    (entry.workspaceId !== null && typeof entry.workspaceId !== "string") ||
+    !Array.isArray(entry.reviewedFindingIds)
+  ) {
+    return null;
+  }
+
+  const envelopeParsed = scanEnvelopeSchema.safeParse(entry.envelope);
+  if (!envelopeParsed.success) return null;
+
+  return {
+    id: entry.id,
+    kind: entry.kind,
+    savedAt: entry.savedAt,
+    presentation: entry.presentation,
+    requestId: entry.requestId,
+    summary: entry.summary,
+    workspaceId: entry.workspaceId,
+    reviewedFindingIds: entry.reviewedFindingIds.filter(
+      (id): id is string => typeof id === "string",
+    ),
+    envelope: envelopeParsed.data as ScanEnvelope,
+  };
 }
 
-export function loadHistory(): HistoryEntry[] {
-  if (typeof window === "undefined") return [];
+function canUseLocalStorage(): boolean {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return [];
-    const parsed: unknown = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    return parsed.filter(isHistoryEntry);
+    return typeof localStorage !== "undefined";
   } catch {
-    return [];
+    return false;
   }
 }
 
-function persist(entries: HistoryEntry[]): void {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(entries.slice(0, MAX_ENTRIES)));
+export function persistHistory(entries: HistoryEntry[]): void {
+  if (!canUseLocalStorage()) return;
+  const records: VersionedHistoryRecord[] = entries.slice(0, MAX_ENTRIES).map((entry) => ({
+    ...entry,
+    schemaVersion: HISTORY_SCHEMA_VERSION,
+  }));
+  localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(records));
+}
+
+export function loadHistoryDetailed(): HistoryLoadResult {
+  if (!canUseLocalStorage()) return { entries: [], quarantined: 0 };
+  try {
+    const raw = localStorage.getItem(HISTORY_STORAGE_KEY);
+    if (!raw) return { entries: [], quarantined: 0 };
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return { entries: [], quarantined: 0 };
+
+    const entries: HistoryEntry[] = [];
+    let quarantined = 0;
+    for (const item of parsed) {
+      const coerced = coerceEntry(item);
+      if (coerced) entries.push(coerced);
+      else quarantined += 1;
+    }
+
+    if (quarantined > 0 || entries.some((entry, index) => {
+      const rawItem = parsed[index] as Record<string, unknown> | undefined;
+      return rawItem?.schemaVersion !== HISTORY_SCHEMA_VERSION;
+    })) {
+      persistHistory(entries);
+    }
+
+    return { entries, quarantined };
+  } catch {
+    return { entries: [], quarantined: 0 };
+  }
+}
+
+export function loadHistory(): HistoryEntry[] {
+  return loadHistoryDetailed().entries;
 }
 
 export function addHistoryEntry(
@@ -64,7 +125,7 @@ export function addHistoryEntry(
     0,
     MAX_ENTRIES,
   );
-  persist(next);
+  persistHistory(next);
   return next;
 }
 
@@ -74,7 +135,7 @@ export function updateHistoryEntry(
   existing: HistoryEntry[] = loadHistory(),
 ): HistoryEntry[] {
   const next = existing.map((entry) => (entry.id === id ? updater(entry) : entry));
-  persist(next);
+  persistHistory(next);
   return next;
 }
 
@@ -83,12 +144,12 @@ export function deleteHistoryEntry(
   existing: HistoryEntry[] = loadHistory(),
 ): HistoryEntry[] {
   const next = existing.filter((entry) => entry.id !== id);
-  persist(next);
+  persistHistory(next);
   return next;
 }
 
 export function clearHistory(): HistoryEntry[] {
-  persist([]);
+  persistHistory([]);
   return [];
 }
 
@@ -97,4 +158,51 @@ export function getHistoryEntry(
   existing: HistoryEntry[] = loadHistory(),
 ): HistoryEntry | undefined {
   return existing.find((entry) => entry.id === id);
+}
+
+export function exportHistory(entries: HistoryEntry[] = loadHistory()): string {
+  return JSON.stringify(
+    {
+      schemaVersion: HISTORY_SCHEMA_VERSION,
+      exportedAt: new Date().toISOString(),
+      warning:
+        "Contains addresses and analysis findings. Treat as sensitive. Do not share publicly.",
+      entries: entries.map((entry) => ({
+        ...entry,
+        schemaVersion: HISTORY_SCHEMA_VERSION,
+      })),
+    },
+    null,
+    2,
+  );
+}
+
+export function importHistory(raw: string, existing: HistoryEntry[] = loadHistory()): HistoryEntry[] {
+  const parsed: unknown = JSON.parse(raw);
+  const list = Array.isArray(parsed)
+    ? parsed
+    : typeof parsed === "object" &&
+        parsed !== null &&
+        Array.isArray((parsed as { entries?: unknown }).entries)
+      ? (parsed as { entries: unknown[] }).entries
+      : null;
+  if (!list) {
+    throw new Error("invalid history export");
+  }
+
+  const imported: HistoryEntry[] = [];
+  for (const item of list) {
+    const coerced = coerceEntry(item);
+    if (coerced) imported.push(coerced);
+  }
+
+  const byRequest = new Map<string, HistoryEntry>();
+  for (const entry of [...imported, ...existing]) {
+    if (!byRequest.has(entry.requestId)) byRequest.set(entry.requestId, entry);
+  }
+  const next = [...byRequest.values()]
+    .sort((a, b) => b.savedAt.localeCompare(a.savedAt))
+    .slice(0, MAX_ENTRIES);
+  persistHistory(next);
+  return next;
 }

@@ -209,6 +209,7 @@
     "removeKey": "Remove key",
     "save": "Save",
     "saved": "Saved",
+    "verifyDraftHint": "Verify uses the URL and key currently shown in this form, even before you save.",
     "theme": "Theme",
     "themeLight": "Light",
     "themeDark": "Dark",
@@ -216,10 +217,21 @@
     "language": "Language",
     "defaultChain": "Default network",
     "privacy": "Privacy",
+    "exportHistory": "Export history",
+    "importHistory": "Import history",
+    "exportDone": "History exported",
+    "importDone": "History imported",
+    "importFailed": "Could not import that history file.",
+    "exportWarning": "Exports include addresses and findings. Treat the file as sensitive.",
     "clearData": "Clear local history and workspaces",
     "clearDataConfirm": "Remove all locally stored scans and workspaces?",
     "versions": "Engine versions",
     "notConnected": "Not connected"
+  },
+  "errors": {
+    "title": "Engine request failed",
+    "retry": "Retry",
+    "noSynthetic": "No synthetic security result is shown when a request fails."
   },
   "common": {
     "loading": "Loading…",
